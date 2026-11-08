@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VitaliiHub · Automation &amp; AI integrations</title>
+<meta name="description" content="Python services, Telegram bots and Claude AI integrations for small businesses. Case study: a 24/7 market monitor with AI summaries and Telegram alerts.">
+<link rel="canonical" href="https://vitaliihub.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vitaliihub.com/">
+<meta property="og:title" content="VitaliiHub · Automation &amp; AI integrations">
+<meta property="og:description" content="Case study: a 24/7 market monitor with Claude AI summaries, its own charts and Telegram alerts.">
+<meta property="og:image" content="https://vitaliihub.com/chart_en.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141b2b'/%3E%3Cpath d='M6 21l6-6 5 4 9-10' stroke='%234f8ff7' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with wide "instrument" panels for the chart and message examples; quiet paper page, dark panels borrowed from the service's own chart. */
+:root {
+  --paper: #f3f5f9;
+  --surface: #ffffff;
+  --ink: #141b2b;
+  --ink-2: #4a5468;
+  --line: #d9dee8;
+  --accent: #2f6fe0;        /* the MA 20 line blue */
+  --accent-soft: #e3ecfc;
+  --panel: #161a22;         /* the chart background */
+  --panel-2: #1f2530;
+  --panel-ink: #e6e9ef;
+  --panel-ink-2: #9aa3b2;
+  --up: #1f9e6e;
+  --down: #d8444e;
+  --signal: #d9822b;
+  --display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f131a; --surface: #161b24; --ink: #e8ecf3; --ink-2: #a3adbf; --line: #2a313e;
+    --accent: #6c9cf5; --accent-soft: #1b2740; --panel: #161a22; --panel-2: #222937;
+    --panel-ink: #e6e9ef; --panel-ink-2: #9aa3b2; --up: #2ebd85; --down: #f0535d; --signal: #f09a3c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f131a; --surface: #161b24; --ink: #e8ecf3; --ink-2: #a3adbf; --line: #2a313e;
+  --accent: #6c9cf5; --accent-soft: #1b2740; --panel: #161a22; --panel-2: #222937;
+  --panel-ink: #e6e9ef; --panel-ink-2: #9aa3b2; --up: #2ebd85; --down: #f0535d; --signal: #f09a3c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+:root:not([data-lang="uk"]) .uk, :root[data-lang="uk"] .en { display: none !important; }
+
+.wrap { max-width: 1040px; margin: 0 auto; }
+.read { max-width: 680px; }
+
+/* top bar */
+.bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding-block: 20px; border-bottom: 1px solid var(--line);
+}
+.mark { font-family: var(--mono); font-size: 13px; color: var(--ink-2); letter-spacing: .02em; }
+.mark b { color: var(--ink); font-weight: 500; }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); }
+.lang button {
+  font: 500 13px var(--mono); color: var(--ink-2); background: none; border: 0; border-radius: 999px;
+  padding: 5px 12px; cursor: pointer;
+}
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.lang button:focus-visible, a:focus-visible, .copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* hero */
+.hero { padding-block: 56px 40px; display: grid; gap: 20px; }
+.eyebrow { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+h1 {
+  font-family: var(--display); font-weight: 700; font-size: clamp(30px, 5.2vw, 54px); line-height: 1.08;
+  letter-spacing: -.01em; margin: 0; text-wrap: balance; max-width: 18ch;
+}
+.lede { font-size: clamp(17px, 2vw, 20px); color: var(--ink-2); margin: 0; max-width: 60ch; }
+
+/* live ticker-style facts */
+.facts {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-block: 8px 0;
+}
+.fact { padding: 18px 16px 18px 0; display: grid; gap: 4px; }
+.fact + .fact { padding-left: 16px; border-left: 1px solid var(--line); }
+.fact .n { font: 500 26px var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.fact .l { font-size: 13.5px; color: var(--ink-2); line-height: 1.4; }
+
+section { padding-block: 56px 8px; }
+h2 {
+  font-family: var(--display); font-weight: 500; font-size: clamp(21px, 2.6vw, 28px); line-height: 1.2;
+  margin: 0 0 14px; text-wrap: balance;
+}
+h3 { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+p { margin: 0 0 14px; }
+.muted { color: var(--ink-2); }
+
+/* pipeline */
+.pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 24px; counter-reset: step; }
+.stage {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px;
+  display: grid; gap: 8px; align-content: start; position: relative; min-width: 0;
+}
+.stage::before {
+  counter-increment: step; content: counter(step, decimal-leading-zero);
+  font: 500 12px var(--mono); color: var(--accent);
+}
+.stage h3 { margin: 0; }
+.stage ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+.stage li + li { margin-top: 4px; }
+
+/* output panel */
+.panel {
+  background: var(--panel); color: var(--panel-ink); border-radius: 14px; padding: 20px;
+  display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; margin-top: 24px;
+}
+.panel figure { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.panel img { width: 100%; height: auto; border-radius: 8px; display: block; }
+.panel figcaption { font: 12.5px var(--mono); color: var(--panel-ink-2); }
+.feed { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.feed-h { font: 500 12px var(--mono); color: var(--panel-ink-2); text-transform: uppercase; letter-spacing: .1em; }
+.msg {
+  background: var(--panel-2); border-radius: 10px 10px 10px 2px; padding: 12px 14px;
+  font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.msg .t { font: 11.5px var(--mono); color: var(--panel-ink-2); float: right; margin-left: 10px; }
+.msg b { font-weight: 600; }
+.msg .up { color: #2ebd85; } .msg .dn { color: #f0535d; }
+.msg .lv { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.msg .disc { color: var(--panel-ink-2); font-style: italic; font-size: 12.5px; }
+.note { font-size: 13.5px; color: var(--ink-2); margin-top: 12px; }
+
+/* engineering */
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 24px; }
+.cols > div { min-width: 0; border-top: 2px solid var(--ink); padding-top: 14px; }
+.cols ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 15px; }
+.cols li + li { margin-top: 8px; }
+.cols li b { color: var(--ink); font-weight: 600; }
+
+/* validation table */
+.tbl { overflow-x: auto; margin-top: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+tr:last-child td { border-bottom: 0; }
+.chip { display: inline-block; font: 500 12px var(--mono); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.chip.keep { color: var(--up); background: color-mix(in srgb, var(--up) 14%, transparent); }
+.chip.drop { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
+
+/* reuse */
+.reuse { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.reuse div { background: var(--accent-soft); border-radius: 10px; padding: 16px; min-width: 0; }
+.reuse p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+
+.stack { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.stack span { font: 13px var(--mono); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; background: var(--surface); }
+
+/* contact */
+.contact {
+  margin-block: 56px 40px; padding: 28px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: center;
+}
+.contact h2 { margin-bottom: 6px; }
+.slots { display: grid; gap: 8px; }
+.slot { font: 14px var(--mono); padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-2); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.slot a, .slot .addr { color: var(--ink); font-weight: 500; user-select: all; overflow-wrap: anywhere; }
+.slot a { color: var(--accent); text-decoration: none; }
+.slot a:hover { text-decoration: underline; }
+.copy { font: 500 12px var(--mono); color: var(--ink-2); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; cursor: pointer; margin-left: auto; }
+footer { padding-block: 0 40px; font-size: 13px; color: var(--ink-2); }
+
+@media (max-width: 860px) {
+  .pipe, .reuse { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { grid-template-columns: minmax(0, 1fr); }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fact:nth-child(3) { padding-left: 0; border-left: 0; }
+  .fact:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .contact { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .pipe, .reuse { grid-template-columns: minmax(0, 1fr); }
+  .panel { padding: 12px; }
+  .bar { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lang button { transition: background .15s, color .15s; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="bar">
+    <div class="mark"><b>Automation &amp; AI integrations</b> · <span class="en">Ukraine · remote, EU time zones</span><span class="uk">Україна · віддалено, часові пояси ЄС</span></div>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="btn-en" type="button" data-set="en" aria-pressed="true">EN</button>
+      <button id="btn-uk" type="button" data-set="uk" aria-pressed="false">UA</button>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="eyebrow"><span class="en">Case study · live since October 2026</span><span class="uk">Кейс · працює з жовтня 2026</span></div>
+    <h1>
+      <span class="en">A market monitor that never sleeps</span>
+      <span class="uk">Монітор ринку, що працює цілодобово</span>
+    </h1>
+    <p class="lede">
+      <span class="en">A Python service that watches the Bitcoin market around the clock, stores every minute of data, writes plain-language summaries with Claude AI and posts them, with its own charts, to Telegram. Alerts go out within seconds of a sharp move.</span>
+      <span class="uk">Сервіс на Python, який цілодобово стежить за ринком біткоїна, зберігає кожну хвилину даних, пише зрозумілі зведення за допомогою Claude AI і публікує їх у Telegram разом із власними графіками. Сповіщення про різкий рух надходять за лічені секунди.</span>
+    </p>
+    <div class="facts">
+      <div class="fact"><span class="n">24/7</span><span class="l en">on a 1 GB cloud server, auto-restart</span><span class="l uk">на хмарному сервері з 1 ГБ, авто­перезапуск</span></div>
+      <div class="fact"><span class="n">8</span><span class="l en">live data connections</span><span class="l uk">потоків даних у реальному часі</span></div>
+      <div class="fact"><span class="n">71</span><span class="l en">automated tests run before every update</span><span class="l uk">автотест перед кожним оновленням</span></div>
+      <div class="fact"><span class="n">8 <small class="en" style="font-size:15px">yrs</small><small class="uk" style="font-size:15px">р.</small></span><span class="l en">of market history to test ideas against</span><span class="l uk">історії ринку для перевірки ідей</span></div>
+    </div>
+  </div>
+
+  <!-- PIPELINE -->
+  <section>
+    <div class="read">
+      <h2><span class="en">How it works</span><span class="uk">Як це працює</span></h2>
+      <p class="muted"><span class="en">Four stages, each one replaceable. The same shape fits most "collect data → make sense of it → tell the right people" jobs.</span><span class="uk">Чотири етапи, кожен можна замінити. Така сама схема підходить для більшості задач «зібрати дані → зрозуміти їх → повідомити потрібних людей».</span></p>
+    </div>
+    <div class="pipe">
+      <div class="stage">
+        <h3><span class="en">Collect</span><span class="uk">Збір</span></h3>
+        <ul class="en"><li>Binance trades and order book</li><li>Futures liquidations</li><li>Candles from 1 minute to 1 day</li><li>Large Bitcoin transfers</li></ul>
+        <ul class="uk"><li>Угоди та стакан Binance</li><li>Ліквідації на ф'ючерсах</li><li>Свічки від 1 хвилини до 1 дня</li><li>Великі перекази біткоїна</li></ul>
+      </div>
+      <div class="stage">
+        <h3><span class="en">Store &amp; compute</span><span class="uk">Зберігання й розрахунки</span></h3>
+        <ul class="en"><li>One row per minute in SQLite</li><li>Buy/sell pressure, spreads, MACD</li><li>Support and resistance levels, fixed for the day</li></ul>
+        <ul class="uk"><li>Один рядок на хвилину в SQLite</li><li>Тиск покупців і продавців, спред, MACD</li><li>Рівні підтримки й опору, зафіксовані на добу</li></ul>
+      </div>
+      <div class="stage">
+        <h3><span class="en">Summarise with AI</span><span class="uk">Зведення через AI</span></h3>
+        <ul class="en"><li>Claude gets a compact snapshot, not raw data</li><li>Answers in a fixed structure</li><li>Numbers come from code, words from the model</li></ul>
+        <ul class="uk"><li>Claude отримує стислий знімок, а не сирі дані</li><li>Відповідає у фіксованій структурі</li><li>Числа рахує код, текст пише модель</li></ul>
+      </div>
+      <div class="stage">
+        <h3><span class="en">Deliver</span><span class="uk">Доставка</span></h3>
+        <ul class="en"><li>Daily review at a fixed time</li><li>Update every 4 hours, or a two-line "no change"</li><li>Instant alerts; separate service channel</li></ul>
+        <ul class="uk"><li>Огляд дня у фіксований час</li><li>Оновлення кожні 4 години або коротке «без змін»</li><li>Миттєві сповіщення; окремий службовий канал</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- OUTPUT -->
+  <section>
+    <div class="read">
+      <h2><span class="en">What the reader gets</span><span class="uk">Що отримує читач</span></h2>
+      <p class="muted"><span class="en">The chart is drawn by the server itself from its own data, with no browser and no third-party screenshots.</span><span class="uk">Графік малює сам сервер зі своїх даних, без браузера і без сторонніх скриншотів.</span></p>
+    </div>
+    <div class="panel">
+      <figure>
+        <img class="en" src="chart_en.png" alt="Hourly BTCUSDT candles for 72 hours with the 20-hour moving average, day support and resistance zones, the sideways range box, breakout thresholds and a MACD panel below" width="1320" height="726">
+        <img class="uk" src="chart_uk.png" alt="Годинні свічки BTCUSDT за 72 години з ковзною середньою за 20 годин, зонами підтримки й опору, рамкою бокового руху, порогами пробою і панеллю MACD знизу" width="1320" height="726">
+        <figcaption><span class="en">Real chart from 7 Nov 2026: a 7.8% drop, then a sideways range. Zones and thresholds are the day's fixed levels.</span><span class="uk">Реальний графік за 7.11.2026: падіння на 7,8%, потім боковий рух. Зони й пороги — зафіксовані рівні дня.</span></figcaption>
+      </figure>
+      <div class="feed">
+        <div class="feed-h"><span class="en">Telegram · example messages</span><span class="uk">Telegram · приклади повідомлень</span></div>
+        <div class="msg en">
+          <span class="t">08:15</span><b>📊 Day review · 07.11</b><br>
+          Over 72 h BTC fell 7.8%, from 81,196 to 74,888, and has since moved sideways between 75,732 and 76,208.<br>
+          <span class="lv">Resistance 76,208–76,560 · 78,002<br>Support 75,568–75,790 · 74,888</span><br>
+          <span class="up">↗️ Above 76,560:</span> the range breaks up, next level 78,002.<br>
+          <span class="dn">↘️ Below 75,568:</span> next support 75,208–75,304.<br>
+          <span class="disc">Generated automatically. Not a trading signal or financial advice.</span>
+        </div>
+        <div class="msg uk">
+          <span class="t">08:15</span><b>📊 Огляд дня · 07.11</b><br>
+          За 72 год BTC впав на 7,8%, з 81 196 до 74 888, і відтоді рухається боком між 75 732 і 76 208.<br>
+          <span class="lv">Опір 76 208–76 560 · 78 002<br>Підтримка 75 568–75 790 · 74 888</span><br>
+          <span class="up">↗️ Вище 76 560:</span> вихід з бокового руху вгору, наступний рівень 78 002.<br>
+          <span class="dn">↘️ Нижче 75 568:</span> наступна підтримка 75 208–75 304.<br>
+          <span class="disc">Зведення формується автоматично. Не торговий сигнал і не фінансова рекомендація.</span>
+        </div>
+        <div class="msg"><span class="t">12:15</span><span class="en">⏸ No change since 08:15. Price 75,873, still inside 75,732–76,208.</span><span class="uk">⏸ Без змін з 08:15. Ціна 75 873, досі в межах 75 732–76 208.</span></div>
+        <div class="msg"><span class="t">—</span><span class="en">⚡ <b>Range breakout</b> · alerts also fire on large liquidations, one-sided buying or selling, and MACD crossings in extreme zones.</span><span class="uk">⚡ <b>Вихід з бокового руху</b> · сповіщення також надходять при великих ліквідаціях, односторонніх покупках чи продажах і перетині MACD в екстремальних зонах.</span></div>
+      </div>
+    </div>
+    <p class="note"><span class="en">The live channel posts in Russian; messages are translated for this page. The service is shown as an engineering case, not as a trading product.</span><span class="uk">Робочий канал публікує російською; повідомлення перекладено для цієї сторінки. Сервіс показано як інженерний кейс, а не як торговий продукт.</span></p>
+  </section>
+
+  <!-- ENGINEERING -->
+  <section>
+    <div class="read">
+      <h2><span class="en">Built to run unattended</span><span class="uk">Зроблено, щоб працювати без нагляду</span></h2>
+    </div>
+    <div class="cols">
+      <div>
+        <h3><span class="en">Reliability</span><span class="uk">Надійність</span></h3>
+        <ul class="en">
+          <li><b>Restarts itself</b> after a crash or server reboot (systemd).</li>
+          <li><b>Watches its own feeds:</b> a stream silent for 10 minutes is reconnected and reported. This caught the day Binance moved its futures endpoints.</li>
+          <li><b>Nightly backups,</b> last 14 kept.</li>
+        </ul>
+        <ul class="uk">
+          <li><b>Сам перезапускається</b> після збою чи перезавантаження сервера (systemd).</li>
+          <li><b>Стежить за своїми потоками:</b> якщо потік мовчить 10 хвилин, сервіс перепідключається і повідомляє. Так виявили, що Binance переніс адреси ф'ючерсних потоків.</li>
+          <li><b>Нічні резервні копії,</b> зберігаються останні 14.</li>
+        </ul>
+      </div>
+      <div>
+        <h3><span class="en">AI with guardrails</span><span class="uk">AI з обмеженнями</span></h3>
+        <ul class="en">
+          <li><b>Structured answers:</b> the model fills defined fields, so every message has the same shape.</li>
+          <li><b>Code owns the numbers.</b> Levels and thresholds are calculated, never invented by the model.</li>
+          <li><b>Fallback:</b> if the AI call fails, a plain summary still goes out.</li>
+        </ul>
+        <ul class="uk">
+          <li><b>Структуровані відповіді:</b> модель заповнює визначені поля, тому всі повідомлення мають однаковий вигляд.</li>
+          <li><b>Числа — від коду.</b> Рівні й пороги розраховуються, модель їх не вигадує.</li>
+          <li><b>Запасний варіант:</b> якщо AI недоступний, все одно надходить просте зведення.</li>
+        </ul>
+      </div>
+      <div>
+        <h3><span class="en">Safe updates</span><span class="uk">Безпечні оновлення</span></h3>
+        <ul class="en">
+          <li><b>One-command deploy:</b> install, run 71 tests, restart only if all pass.</li>
+          <li><b>Secrets</b> live in one locked-down file, outside version control.</li>
+          <li><b>Server access</b> by SSH key only.</li>
+        </ul>
+        <ul class="uk">
+          <li><b>Оновлення однією командою:</b> встановлення, 71 тест, перезапуск лише якщо всі пройшли.</li>
+          <li><b>Ключі доступу</b> в одному захищеному файлі, поза системою контролю версій.</li>
+          <li><b>Доступ до сервера</b> лише за SSH-ключем.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- VALIDATION -->
+  <section>
+    <div class="read">
+      <h2><span class="en">Every idea tested before it ships</span><span class="uk">Кожну ідею перевірено до запуску</span></h2>
+      <p class="muted"><span class="en">Before a rule went into the service, it was replayed on years of Binance history and compared with random entries. Most ideas did not beat chance, so they were dropped and the service says so plainly.</span><span class="uk">Перш ніж правило потрапляло в сервіс, його проганяли на роках історії Binance і порівнювали з випадковими входами. Більшість ідей не перевершили випадковість, тому їх відкинули, і сервіс чесно про це каже.</span></p>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr>
+          <th><span class="en">Idea</span><span class="uk">Ідея</span></th>
+          <th><span class="en">Result on history</span><span class="uk">Результат на історії</span></th>
+          <th><span class="en">Decision</span><span class="uk">Рішення</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="en">MACD crossing in an extreme zone, plus price crossing the 20-hour average</span><span class="uk">Перетин MACD в екстремальній зоні плюс перетин ціною середньої за 20 годин</span></td>
+            <td><span class="en">47–51% correct direction over 8 years, against 50% for random</span><span class="uk">47–51% правильного напрямку за 8 років проти 50% у випадкових</span></td>
+            <td><span class="chip drop"><span class="en">alert only</span><span class="uk">лише сповіщення</span></span></td>
+          </tr>
+          <tr>
+            <td><span class="en">Buying altcoins that start a sharp rally</span><span class="uk">Купівля альткоїнів, що почали різке зростання</span></td>
+            <td><span class="en">All 18 variants lost money across the whole market</span><span class="uk">Усі 18 варіантів збиткові на всьому ринку</span></td>
+            <td><span class="chip drop"><span class="en">dropped</span><span class="uk">відкинуто</span></span></td>
+          </tr>
+          <tr>
+            <td><span class="en">Liquidation cascades and sharp 5-minute moves</span><span class="uk">Каскади ліквідацій і різкі рухи за 5 хвилин</span></td>
+            <td><span class="en">Predict higher volatility (1.6–3× normal), not direction</span><span class="uk">Передбачають вищу волатильність (у 1,6–3 рази), а не напрямок</span></td>
+            <td><span class="chip keep"><span class="en">kept as alerts</span><span class="uk">залишено як сповіщення</span></span></td>
+          </tr>
+          <tr>
+            <td><span class="en">AI forecasts in each summary</span><span class="uk">Прогнози AI у кожному зведенні</span></td>
+            <td><span class="en">Logged and scored automatically against a coin-flip baseline</span><span class="uk">Записуються й автоматично оцінюються порівняно з підкиданням монети</span></td>
+            <td><span class="chip keep"><span class="en">measured</span><span class="uk">вимірюється</span></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- REUSE -->
+  <section>
+    <div class="read">
+      <h2><span class="en">The same approach for your business</span><span class="uk">Такий самий підхід для вашого бізнесу</span></h2>
+      <p class="muted"><span class="en">Swap the data source and the audience, keep the engine.</span><span class="uk">Змініть джерело даних і аудиторію, рушій залишається той самий.</span></p>
+    </div>
+    <div class="reuse">
+      <div><h3><span class="en">Weekly sales report</span><span class="uk">Тижневий звіт про продажі</span></h3><p><span class="en">Figures from your spreadsheet or shop, a chart, and three lines in plain words, delivered to Telegram every Monday.</span><span class="uk">Цифри з вашої таблиці чи магазину, графік і три рядки простими словами — у Telegram щопонеділка.</span></p></div>
+      <div><h3><span class="en">Price and stock alerts</span><span class="uk">Сповіщення про ціни й залишки</span></h3><p><span class="en">Watch suppliers, competitors or your own stock and get a message the moment something crosses a threshold.</span><span class="uk">Стежте за постачальниками, конкурентами чи власними залишками й отримуйте повідомлення, щойно щось перетне поріг.</span></p></div>
+      <div><h3><span class="en">Daily operations digest</span><span class="uk">Щоденне зведення роботи</span></h3><p><span class="en">Orders, bookings and support requests summarised once a day, so nothing important gets lost.</span><span class="uk">Замовлення, записи та звернення клієнтів зведені раз на день, щоб нічого важливого не загубилося.</span></p></div>
+    </div>
+    <div class="stack" aria-label="Technology">
+      <span>Python · asyncio</span><span>WebSockets</span><span>pandas</span><span>SQLite</span><span>matplotlib</span><span>Claude API</span><span>Telegram Bot API</span><span>Ubuntu · systemd</span><span>DigitalOcean</span><span>pytest</span><span>git</span>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <div class="contact">
+    <div>
+      <h2><span class="en">Have a similar task?</span><span class="uk">Маєте схожу задачу?</span></h2>
+      <p class="muted" style="margin:0"><span class="en">Describe it in a couple of sentences. I'll reply with what can be automated and a rough estimate.</span><span class="uk">Опишіть її кількома реченнями. Я відповім, що можна автоматизувати, і дам орієнтовну оцінку.</span></p>
+    </div>
+    <div class="slots">
+      <div class="slot"><span>Telegram</span><a href="https://t.me/Vitalii_Ti" target="_blank" rel="noopener">@Vitalii_Ti</a></div>
+      <div class="slot"><span>Email</span><a class="addr" id="addr" href="mailto:vitaliihub@gmail.com">vitaliihub@gmail.com</a><button class="copy" id="copy-email" type="button"><span class="en">Copy</span><span class="uk">Копіювати</span></button></div>
+    </div>
+  </div>
+
+  <footer><span class="en">Market data: Binance, blockchain.info. AI summaries: Claude (Anthropic). Not financial advice.</span><span class="uk">Ринкові дані: Binance, blockchain.info. AI-зведення: Claude (Anthropic). Не фінансова рекомендація.</span></footer>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function set(lang) {
+    if (lang !== 'en' && lang !== 'uk') lang = 'en';
+    root.setAttribute('data-lang', lang);
+    root.lang = lang;
+    document.querySelectorAll('[data-set]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-set') === lang));
+    });
+    try { localStorage.setItem('pf-lang', lang); } catch (e) {}
+  }
+  var start = (location.hash || '').slice(1);
+  if (start !== 'en' && start !== 'uk') { try { start = localStorage.getItem('pf-lang') || 'en'; } catch (e) { start = 'en'; } }
+  set(start);
+  document.querySelectorAll('[data-set]').forEach(function (b) {
+    b.addEventListener('click', function () { var l = b.getAttribute('data-set'); set(l); history.replaceState(null, '', '#' + l); });
+  });
+  window.addEventListener('hashchange', function () { set(location.hash.slice(1)); });
+  var cb = document.getElementById('copy-email');
+  cb.addEventListener('click', function () {
+    var a = document.getElementById('addr');
+    function done(ok) {
+      var uk = root.getAttribute('data-lang') === 'uk';
+      cb.textContent = ok ? (uk ? 'Скопійовано' : 'Copied') : (uk ? 'Виділено' : 'Selected');
+    }
+    function select() { var r = document.createRange(); r.selectNodeContents(a); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done(false); }
+    try { navigator.clipboard.writeText(a.textContent).then(function () { done(true); }, select); } catch (e) { select(); }
+  });
+})();
+</script>
+</body>
+</html>
